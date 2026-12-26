@@ -12,7 +12,7 @@ RESULTS = HERE / "results"
 BUYERS = ["JPN", "SGP", "CHE", "KOR", "NOR", "SWE"]
 YEARS = range(2020, 2027)
 read = lambda n: pd.read_csv(HERE / "data" / f"{n}.csv", keep_default_na=False, na_values="")
-shares = lambda x, digits, **key: [{**key, "value": v, "share": c / np.size(x)} for v, c in zip(*np.unique(np.round(np.ravel(x), digits), return_counts=True))]      # distribution of the draws
+shares = lambda x, **key: [{**key, "value": v, "share": c / np.size(x)} for v, c in zip(*np.unique(x, return_counts=True))]      # distribution of the draws
 save = lambda t, n: t.to_csv(RESULTS / f"{n}.csv", index=False, lineterminator="\n", float_format="%.6g")
 
 agreements = read("agreements").assign(year=lambda d: pd.to_datetime(d.date).dt.year)
@@ -43,7 +43,7 @@ def shared_hosts(draws=20000):
                 w = np.exp(own[use].to_numpy() @ m.conditional_logit(rest[use].to_numpy(), rest.y.to_numpy(), rest.buyer.to_numpy()))
             count = count + m.draw_sets(w, int(own.y.sum()), draws, rng).astype(int)
         rows += [{"lottery": step, "buyers_at_least": k, **m.summary(int((real >= k).sum()), (count >= k).sum(1))} for k in (2, 3)]
-        drawn += [row for k in (2, 3) for row in shares((count >= k).sum(1), 0, lottery=step, buyers_at_least=k)]
+        drawn += [row for k in (2, 3) for row in shares((count >= k).sum(1), lottery=step, buyers_at_least=k)]
     save(pd.DataFrame(rows), "shared_hosts")
     save(pd.DataFrame(drawn), "shared_hosts_draws")
 
@@ -70,9 +70,7 @@ def tie(name):
         plain = plain + s[np.argpartition(rng.random((10000, len(s))), k - 1, axis=1)[:, :k]].sum(1)
     stat = lambda h: sum(score[buyer[i], h[i]] for i in own) / size
     popular = m.swap_lottery(buyer, list(e.host), d.groupby("buyer").host.agg(set).to_dict(), stat, rng)
-    both = (("plain", plain / size), ("popular", popular))
-    return ([{"tie": name, "lottery": k, "agreements": len(own), **m.summary(stat(list(e.host)), x)} for k, x in both],
-            [row for k, x in both for row in shares(x, 0 if name == "old_tie" else 3, tie=name, lottery=k)])
+    return [{"tie": name, "lottery": k, "agreements": len(own), **m.summary(stat(list(e.host)), x)} for k, x in (("plain", plain / size), ("popular", popular))]
 
 
 # 3. Does an earlier buyer predict the next one, and would it in a world without copying
@@ -134,9 +132,7 @@ def main():
     with ProcessPoolExecutor(8) as pool:
         ties, sims = pool.map(tie, TIES), pool.map(simulate, jobs)
         shared_hosts(), earlier_buyers()
-        ties = list(ties)
-        save(pd.DataFrame([row for t, _ in ties for row in t]), "ties")
-        save(pd.DataFrame([row for _, t in ties for row in t]), "ties_draws")
+        save(pd.DataFrame([row for t in ties for row in t]), "ties")
         s = pd.DataFrame([row for part in sims for row in part], columns=["hidden_appeal", "copying", "b"])
     save(s.assign(odds=np.exp(s.b)).drop(columns="b"), "copying_draws")
     q = s.groupby(["hidden_appeal", "copying"]).b

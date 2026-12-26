@@ -11,7 +11,7 @@ from matplotlib.offsetbox import AnnotationBbox, HPacker, OffsetImage, TextArea
 
 from analysis import BUYERS, HERE, RESULTS, agreements, hosts, pairs, read
 
-RED, GRAY, GRID = "#B22222", "#6E6E6E", "#E8E8E8"
+RED, NAVY, GRAY, LIGHT, GRID = "#B22222", "#244668", "#6E6E6E", "#A6A6A6", "#E8E8E8"
 TEAL = ["#B5D1AE", "#80AE9A", "#568B87", "#326B77", "#1B485E", "#122740"]
 DOTS = (0, (1, 1.6))      # reference lines
 plt.rcParams.update({"font.family": ["Arial", "DejaVu Sans"], "font.size": 9, "axes.titlesize": 9.5, "axes.titlelocation": "left", "axes.spines.top": False,
@@ -37,15 +37,9 @@ def interval(ax, low, high, y, color=TEAL[5]):
     ax.errorbar((low + high) / 2, y, xerr=(high - low) / 2, fmt="none", ecolor=color, elinewidth=1.3, capsize=3, capthick=1.3, zorder=4)
 
 
-def hill(ax, value, share, y, color, height=.72, smooth=0):
+def hill(ax, value, share, y, color, height=.72):
     """Distribution of the draws, standing on the line y (the y axis points down)."""
-    value, share = np.asarray(value, float), np.asarray(share, float)
-    if smooth:
-        x = np.linspace(value.min() - 3 * smooth, value.max() + 3 * smooth, 300)
-        top = (share * np.exp(-((x[:, None] - value) / smooth) ** 2 / 2)).sum(1)
-        ax.fill_between(x, y, y - height * top / top.max(), color=color, lw=0, zorder=2)
-    else:
-        ax.bar(value, -height * share / share.max(), bottom=y, width=.86, color=color, zorder=2)
+    ax.bar(value, -height * share / share.max(), bottom=y, width=.86, color=color, zorder=2)
 
 
 def flag(ax, code, xy, offset, name=None, color="black", size=7.5, line=False):
@@ -57,22 +51,14 @@ def flag(ax, code, xy, offset, name=None, color="black", size=7.5, line=False):
 
 
 def figure1():
-    d = read("credits_used_mt")
-    parts = (("country_known", TEAL[4], "Country of the user known"), ("name_only", TEAL[1], "Name, but no clear country"), ("no_name", RED, "No user name"))
-    fig, (ax, bar) = plt.subplots(1, 2, figsize=(6.2, 3.1), gridspec_kw={"wspace": .06, "width_ratios": [3.1, 1]})
-    base, low, total = 0, 0, d[[c for c, *_ in parts]].to_numpy().sum()
-    show = d[d.year >= 2009]
-    for column, color, label in parts:
-        ax.bar(show.year, show[column], bottom=base, color=color, width=.84, zorder=2)
-        base = base + show[column]
-        share = 100 * d[column].sum() / total
-        bar.bar(0, share, bottom=low, color=color, width=.8)
-        bar.text(0, low + share / 2, f"{share:.1f}%", color="white" if color != TEAL[1] else TEAL[5], ha="center", va="center", fontsize=13)
-        low += share
-    for k, (_, color, label) in enumerate(reversed(parts)):
-        ax.scatter(2009, 168 - 14 * k, marker="s", s=42, color=color), ax.text(2009.7, 168 - 14 * k, label, va="center")
-    ax.set_title("Million tonnes per year"), ax.set_xticks(range(2010, 2027, 4)), ax.set_xlim(2008.2, 2026.8), ax.set_ylim(0, 178), grid(ax), ax.tick_params(length=0), ax.spines["left"].set_visible(False)
-    bar.set_title("All years"), bar.set_xlim(-.55, .45), bar.set_ylim(0, 178 / 175 * 100), bar.axis("off")
+    d = read("credits_used_mt").query("year >= 2009")
+    fig, ax = plt.subplots(figsize=(6.2, 3))
+    base = 0
+    for column, color, label, y in (("country_known", NAVY, "Country of the user known", 130), ("name_only", LIGHT, "Name, but no clear country", 145), ("no_name", RED, "No user name", 160)):
+        ax.bar(d.year, d[column], bottom=base, color=color, zorder=2)
+        ax.text(2008.6, y, label, color=GRAY if color == LIGHT else color)
+        base = base + d[column]
+    ax.set_ylabel("Credits used (Mt CO$_2$e)"), ax.set_xticks(range(2010, 2027, 4)), grid(ax)
     save(fig, "figure1")
 
 
@@ -82,28 +68,39 @@ def equal_earth(lon, lat):
     return 2 * np.sqrt(3) * np.radians(lon) * np.cos(t) / (3 * (9 * a[3] * t ** 8 + 7 * a[2] * t ** 6 + 3 * a[1] * t ** 2 + a[0])), a[3] * t ** 9 + a[2] * t ** 7 + a[1] * t ** 3 + a[0] * t
 
 
+# Figure 2: longitude and latitude at which each flag and name stands
+LABELS = {"MEX": (-124, 20), "CRI": (-116, 11), "PAN": (-112, 6), "COL": (-110, 1), "PER": (-101, -10), "BOL": (-101, -16), "PRY": (-103, -23), "CHL": (-98, -34), "URY": (-29, -37), "BRA": (-50, -10),
+          "DOM": (-46, 27), "DMA": (-37, 21), "SEN": (-38, 14), "CIV": (-33, 5), "GHA": (-17, -2), "BEN": (-15, -8), "GAB": (-13, -14), "MAR": (-36, 36), "TUN": (11, 27), "JOR": (8, 21), "ETH": (17, 13),
+          "RWA": (15, -8), "ZMB": (9, -20), "KEN": (53, -3), "TZA": (54, -9), "MWI": (55, -15), "MDV": (54, 2.5), "ARE": (62, 10), "OMN": (64, 16), "SAU": (46, 21), "PAK": (51, 28), "UZB": (51, 32.5), "AZE": (50, 37),
+          "ISL": (-46, 62), "NOR": (-32, 70), "SWE": (30, 73), "CHE": (-24, 47), "MDA": (4, 54), "UKR": (36, 60), "GEO": (84, 66), "KAZ": (93, 57), "MNG": (140, 57), "KGZ": (110, 40.8), "NPL": (107, 36.3), "BTN": (109, 32),
+          "BGD": (112, 28), "MMR": (112, 23.7), "IND": (78, 21), "LKA": (86, 0.5), "MYS": (86, -4.5), "SGP": (90, -9.5), "IDN": (100, -14.7), "LAO": (149, 28), "VNM": (150, 23.5), "THA": (151, 19), "PHL": (153, 14.5),
+          "KHM": (153, 10), "PLW": (153, 5.5), "PNG": (152, -14), "VUT": (159, -24), "FJI": (177, -11), "KOR": (147, 50), "JPN": (161, 38)}
+SHORT = {"DOM": "Dom. Rep.", "SAU": "S. Arabia", "ARE": "UAE", "PNG": "Papua N. G.", "KOR": "S. Korea"}
+
+
 def figure2():
     shade = dict(zip(range(1, 6), [*TEAL[:4], TEAL[5]]))
     borders = json.loads((HERE / "data/borders.json").read_text("utf-8"))
     at = {r.host: equal_earth(r.lon, r.lat) for r in hosts.dropna(subset=["lon"]).itertuples()} | {b: equal_earth(*HOME[b]) for b in BUYERS}
-    fig, ax = plt.subplots(figsize=(6.2, 3.3))
+    fig, ax = plt.subplots(figsize=(6.2, 3.9))
     ax.add_collection(PolyCollection([np.column_stack(equal_earth(*np.array(p).T)) for _, p in borders], facecolors=[shade.get(buyers_of.get(c, 0), "#EBEBEB") for c, _ in borders],
                                      edgecolors="white", linewidths=.35))
     for h in sorted(set(buyers_of.index) - {c for c, _ in borders} | {"FJI", "VUT"}):      # islands too small for the map
         ax.scatter(*at[h], s=13, color=shade[buyers_of[h]], edgecolor=GRAY, linewidth=.4, zorder=3)
+    for c, place in LABELS.items():
+        xy = np.array(equal_earth(*place))
+        if c not in ("BRA", "IND"):
+            ax.plot(*zip(at[c], xy), color=GRAY, lw=.4, zorder=3)
+        image = plt.imread(HERE / f"data/flags/{c}.png")[..., :3].copy()
+        image[:2], image[-2:], image[:, :2], image[:, -2:] = .6, .6, .6, .6
+        name = TextArea(SHORT.get(c, NAMES[c]), textprops={"color": "black" if c in BUYERS else TEAL[5], "fontsize": 6})
+        ax.add_artist(AnnotationBbox(HPacker(children=[OffsetImage(image, zoom=min(7.5 / image.shape[1], 5.5 / image.shape[0])), name], pad=0, sep=1.8, align="center"), xy, pad=.08, zorder=6,
+                                     bboxprops={"facecolor": "white", "alpha": .8, "lw": 0}))
     for h in agreements[agreements.buyer.eq("KOR")].host:
-        a, b, t = np.array(at["KOR"]), np.array(at[h]), np.linspace(0, 1, 60)[:, None]
-        top = (a + b) / 2 + [0, .2 * np.hypot(*(b - a))]
-        ax.plot(*((1 - t) ** 2 * a + 2 * t * (1 - t) * top + t ** 2 * b).T, color=RED, lw=.8, alpha=.6, zorder=3)
-        ax.scatter(*at[h], s=13, facecolor="white", edgecolor=RED, linewidth=1.1, zorder=4)
+        ax.scatter(*at[h], s=11, facecolor="white", edgecolor=RED, linewidth=1, zorder=7)
     for b in BUYERS:
-        ax.scatter(*at[b], s=22, marker="D", color="black", edgecolor="white", linewidth=.5, zorder=5)
-    # hosts with three or more buyers, and the buyers themselves
-    label = {"JPN": (36, 2), "KOR": (14, 17), "SGP": (-31, -5), "CHE": (-58, 0), "NOR": (-34, 7), "SWE": (24, 15), "KEN": (27, -16), "GHA": (-22, -18), "SEN": (-34, -5), "ZMB": (-30, -9), "MNG": (5, 25),
-             "IDN": (6, -20), "CHL": (-28, 2), "MAR": (-36, 2), "GEO": (8, 27), "THA": (-46, -7), "LAO": (45, 13), "VNM": (47, 1), "KHM": (52, -8)}
-    for c, offset in label.items():
-        flag(ax, c, at[c], offset, {"KOR": "S. Korea"}.get(c), "black" if c in BUYERS else TEAL[4], 6.8, line=True)
-    ax.set_xlim(-2.2, 2.72), ax.set_ylim(-1.08, 1.3), ax.set_aspect("equal"), ax.axis("off")
+        ax.scatter(*at[b], s=18, marker="D", color="black", edgecolor="white", linewidth=.5, zorder=7)
+    ax.set_xlim(-2.05, 2.72), ax.set_ylim(-1.08, 1.33), ax.set_aspect("equal"), ax.axis("off")
     keys = [ax.scatter([], [], marker="s", s=44, color=c) for c in shade.values()] + [ax.scatter([], [], marker="D", s=22, color="black"), ax.scatter([], [], s=22, facecolor="white", edgecolor=RED, linewidth=1.2)]
     ax.legend(keys, ["1 buyer", "2", "3", "4", "5 buyers", "Buyer government", "Partner of South Korea"], loc="upper center", ncol=7, bbox_to_anchor=(.5, .02), columnspacing=1, handletextpad=.2, fontsize=7.5)
     save(fig, "figure2")
@@ -147,30 +144,21 @@ def figure4():
 
 
 def figure5():
-    t, draws = result("ties"), result("ties_draws")
+    t = result("ties")
     label = {"closeness": "Closer on the map", "log_trade": "More trade", "fuel_rank": "More fuel imports", "log_aid": "More aid", "un_votes": "Votes alike in the UN"}
-    fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.4), gridspec_kw={"wspace": .5, "width_ratios": [1.5, 1]})
-    g = t[t.lottery.eq("popular")].set_index("tie").loc[list(label)]
-    outside = (g.observed > g.high) | (g.observed < g.low)
-    for i, name in enumerate(label):
-        q = draws[draws.tie.eq(name) & draws.lottery.eq("popular")]
-        hill(axes[0], q.value, q.share, i, TEAL[1], .62, .004)
-    interval(axes[0], g.low, g.high, np.arange(5) + .1)
-    axes[0].scatter(g.observed, np.arange(5) + .1, marker="D", color=[RED if o else "white" for o in outside], edgecolor=RED, linewidth=1.2, s=36, zorder=6)
-    axes[0].axvline(.5, color=GRAY, lw=1, ls=DOTS, zorder=1)
-    axes[0].set_yticks(np.arange(5) - .15, label.values()), axes[0].set_ylim(4.5, -.8), axes[0].set_xlim(.42, .72), axes[0].set_xticks([.5, .6, .7]), axes[0].set_title("Rank of chosen partners"), axes[0].set_xlabel("0.5 = middle of all candidates")
+    fig, axes = plt.subplots(1, 2, figsize=(6.2, 2.6), gridspec_kw={"wspace": .5, "width_ratios": [1.45, 1]})
+    g, y = t[t.lottery.eq("popular")].set_index("tie").loc[list(label)], np.arange(5)
+    interval(axes[0], g.low, g.high, y, GRAY)
+    axes[0].scatter(g.observed, y, color=[RED if o > h or o < l else GRAY for o, l, h in zip(g.observed, g.low, g.high)], s=34, zorder=3)
+    axes[0].set_yticks(y, label.values()), axes[0].set_ylim(4.6, -.6), axes[0].set_xlim(.4, .75), axes[0].set_title("Position of chosen partners"), axes[0].set_xlabel("0.5 = middle of all candidates")
     g = t[t.tie.eq("old_tie")].set_index("lottery").loc[["plain", "popular"]]
-    for i, name in enumerate(g.index):
-        q = draws[draws.tie.eq("old_tie") & draws.lottery.eq(name)]
-        hill(axes[1], q.value, q.share, i, TEAL[2 * i + 1])
-    interval(axes[1], g.low, g.high, np.arange(2) + .06)
-    axes[1].vlines(g.observed.iloc[0], -.8, 1.3, color=RED, lw=1.8, ls=DOTS, zorder=5)
-    axes[1].text(g.observed.iloc[0], -.83, f"Real: {g.observed.iloc[0]:.0f} of {g.agreements.iloc[0]}", color=RED, ha="center", va="bottom")
-    axes[1].set_yticks([-.3, .7], ["Plain", "Swapping"]), axes[1].set_ylim(1.35, -1.05), axes[1].set_xlim(2, 32), axes[1].set_title("Old UN partners"), axes[1].set_xlabel("New agreements")
+    interval(axes[1], g.low, g.high, [0, 1], GRAY), axes[1].vlines(g.observed, -.25, 1.5, color=RED, lw=1.8, ls=DOTS)
+    axes[1].text(g.observed.iloc[0], -.3, f"Real: {g.observed.iloc[0]:.0f} of {g.agreements.iloc[0]}", color=RED, ha="center", va="bottom")
+    axes[1].set_yticks([0, 1], ["Plain lottery", "Popular hosts"]), axes[1].set_ylim(1.6, -.65), axes[1].set_xlim(0, 32), axes[1].set_title("Old UN partners"), axes[1].set_xlabel("New agreements")
     for ax in axes:
-        grid(ax, "x"), ax.tick_params(length=0), ax.spines["left"].set_visible(False)
-    keys = [plt.Rectangle((0, 0), 1, 1, color=TEAL[1])] + [plt.Line2D([], [], color=c, markeredgecolor=RED, marker="D", ls="") for c in (RED, "white")]
-    fig.legend(keys, ["Lotteries", "Real, outside 95%", "Real, inside 95%"], loc="lower center", ncol=3, bbox_to_anchor=(.45, -.12))
+        grid(ax, "x"), ax.tick_params(axis="y", length=0)
+    handles = [plt.errorbar([], [], xerr=[], color=GRAY, elinewidth=1.4, capsize=3.5, fmt="none", label="95% of lotteries")] + [plt.Line2D([], [], color=c, marker="o", ls="", label=s) for c, s in ((RED, "Real, outside"), (GRAY, "Real, inside"))]
+    fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(.45, -.2))
     save(fig, "figure5")
 
 
