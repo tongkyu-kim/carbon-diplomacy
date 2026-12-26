@@ -1,0 +1,148 @@
+lottery,buyers_at_least,value,share
+random,2,8,5e-05
+random,2,10,0.00015
+random,2,11,0.0003
+random,2,12,0.00185
+random,2,13,0.00495
+random,2,14,0.01085
+random,2,15,0.02505
+random,2,16,0.0459
+random,2,17,0.07395
+random,2,18,0.10315
+random,2,19,0.1296
+random,2,20,0.14105
+random,2,21,0.1366
+random,2,22,0.1124
+random,2,23,0.08705
+random,2,24,0.05915
+random,2,25,0.03535
+random,2,26,0.0195
+random,2,27,0.0081
+random,2,28,0.00345
+random,2,29,0.0012
+random,2,30,0.0002
+random,2,31,0.00015
+random,3,0,0.06055
+random,3,1,0.1956
+random,3,2,0.27215
+random,3,3,0.2364
+random,3,4,0.1453
+random,3,5,0.0615
+random,3,6,0.0215
+random,3,7,0.00585
+random,3,8,0.00095
+random,3,9,0.00015
+random,3,10,5e-05
+"size, income, governance",2,14,0.0003
+"size, income, governance",2,15,0.00075
+"size, income, governance",2,16,0.0017
+"size, income, governance",2,17,0.0066
+"size, income, governance",2,18,0.0132
+"size, income, governance",2,19,0.02945
+"size, income, governance",2,20,0.0514
+"size, income, governance",2,21,0.07795
+"size, income, governance",2,22,0.1189
+"size, income, governance",2,23,0.13695
+"size, income, governance",2,24,0.1435
+"size, income, governance",2,25,0.1387
+"size, income, governance",2,26,0.11055
+"size, income, governance",2,27,0.07715
+"size, income, governance",2,28,0.0467
+"size, income, governance",2,29,0.02605
+"size, income, governance",2,30,0.01265
+"size, income, governance",2,31,0.0056
+"size, income, governance",2,32,0.00135
+"size, income, governance",2,33,0.0005
+"size, income, governance",2,34,5e-05
+"size, income, governance",3,0,0.00065
+"size, income, governance",3,1,0.00475
+"size, income, governance",3,2,0.0246
+"size, income, governance",3,3,0.0755
+"size, income, governance",3,4,0.1421
+"size, income, governance",3,5,0.1978
+"size, income, governance",3,6,0.20965
+"size, income, governance",3,7,0.16465
+"size, income, governance",3,8,0.10305
+"size, income, governance",3,9,0.0499
+"size, income, governance",3,10,0.01935
+"size, income, governance",3,11,0.0064
+"size, income, governance",3,12,0.0014
+"size, income, governance",3,13,0.00015
+"size, income, governance",3,14,5e-05
+plus UN projects,2,14,5e-05
+plus UN projects,2,15,0.0003
+plus UN projects,2,16,0.0004
+plus UN projects,2,17,0.002
+plus UN projects,2,18,0.00695
+plus UN projects,2,19,0.01765
+plus UN projects,2,20,0.0353
+plus UN projects,2,21,0.06
+plus UN projects,2,22,0.0979
+plus UN projects,2,23,0.12915
+plus UN projects,2,24,0.1457
+plus UN projects,2,25,0.1529
+plus UN projects,2,26,0.13185
+plus UN projects,2,27,0.09765
+plus UN projects,2,28,0.0612
+plus UN projects,2,29,0.03395
+plus UN projects,2,30,0.01695
+plus UN projects,2,31,0.0065
+plus UN projects,2,32,0.00235
+plus UN projects,2,33,0.0009
+plus UN projects,2,34,0.0003
+plus UN projects,2,35,5e-05
+plus UN projects,3,2,0.0006
+plus UN projects,3,3,0.005
+plus UN projects,3,4,0.0212
+plus UN projects,3,5,0.0679
+plus UN projects,3,6,0.13395
+plus UN projects,3,7,0.19665
+plus UN projects,3,8,0.2069
+plus UN projects,3,9,0.1672
+plus UN projects,3,10,0.11395
+plus UN projects,3,11,0.056
+plus UN projects,3,12,0.0218
+plus UN projects,3,13,0.0069
+plus UN projects,3,14,0.00145
+plus UN projects,3,15,0.0004
+plus UN projects,3,16,5e-05
+plus UN projects,3,17,5e-05
+"plus trade, distance",2,13,5e-05
+"plus trade, distance",2,14,5e-05
+"plus trade, distance",2,15,0.0002
+"plus trade, distance",2,16,0.0009
+"plus trade, distance",2,17,0.0028
+"plus trade, distance",2,18,0.00785
+"plus trade, distance",2,19,0.01815
+"plus trade, distance",2,20,0.03865
+"plus trade, distance",2,21,0.07385
+"plus trade, distance",2,22,0.109
+"plus trade, distance",2,23,0.1352
+"plus trade, distance",2,24,0.15215
+"plus trade, distance",2,25,0.14635
+"plus trade, distance",2,26,0.1236
+"plus trade, distance",2,27,0.08645
+"plus trade, distance",2,28,0.0542
+"plus trade, distance",2,29,0.0299
+"plus trade, distance",2,30,0.0131
+"plus trade, distance",2,31,0.00505
+"plus trade, distance",2,32,0.0017
+"plus trade, distance",2,33,0.0004
+"plus trade, distance",2,34,0.00035
+"plus trade, distance",2,35,5e-05
+"plus trade, distance",3,2,0.0002
+"plus trade, distance",3,3,0.00235
+"plus trade, distance",3,4,0.0133
+"plus trade, distance",3,5,0.0533
+"plus trade, distance",3,6,0.11525
+"plus trade, distance",3,7,0.1845
+"plus trade, distance",3,8,0.21585
+"plus trade, distance",3,9,0.18525
+"plus trade, distance",3,10,0.13105
+"plus trade, distance",3,11,0.06265
+"plus trade, distance",3,12,0.0241
+"plus trade, distance",3,13,0.0095
+"plus trade, distance",3,14,0.00205
+"plus trade, distance",3,15,0.00055
+"plus trade, distance",3,16,5e-05
+"plus trade, distance",3,17,5e-05

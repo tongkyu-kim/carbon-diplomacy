@@ -23,6 +23,8 @@ python figures.py
 | `figure5`, `ties` | `analysis.py`, `figures.py` | Distance, trade, fuel, aid, votes, old UN partners |
 | `figure6`, `copying_*` | `analysis.py`, `figures.py` | Earlier buyers, real and simulated |
 
+Files ending in `_draws` hold the distribution of the simulated draws.
+
 `methods.py` holds the lotteries and the conditional logit.
 
 ## Data
