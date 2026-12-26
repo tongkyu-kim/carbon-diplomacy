@@ -1,5 +1,6 @@
-"""Numbers behind the figures. Run this first; it writes to results/."""
+"""The analysis. Writes to results/."""
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -38,10 +39,13 @@ def shared_hosts(draws=20000):
         rng, count = np.random.default_rng([1, j]), 0
         for b in BUYERS:
             own, rest = d[d.buyer.eq(b)], d[d.buyer.ne(b)]
-            w = np.ones(len(own))
-            if use:      # weights come from the choices of the other five buyers
-                w = np.exp(own[use].to_numpy() @ m.conditional_logit(rest[use].to_numpy(), rest.y.to_numpy(), rest.buyer.to_numpy()))
-            count = count + m.draw_sets(w, int(own.y.sum()), draws, rng).astype(int)
+            if not use:
+                count = count + m.draw_sets(np.ones(len(own)), int(own.y.sum()), draws, rng).astype(int)
+                continue
+            # weights come from the choices of the other five buyers, and their uncertainty is carried along
+            b_hat, V = m.conditional_logit(rest[use].to_numpy(), rest.y.to_numpy(), rest.buyer.to_numpy(), rest.host)
+            betas = rng.multivariate_normal(b_hat, V, size=draws // 50)
+            count = count + np.concatenate([m.draw_sets(np.exp(own[use].to_numpy() @ v), int(own.y.sum()), 50, rng) for v in betas]).astype(int)
         rows += [{"lottery": step, "buyers_at_least": k, **m.summary(int((real >= k).sum()), (count >= k).sum(1))} for k in (2, 3)]
         drawn += [row for k in (2, 3) for row in shares((count >= k).sum(1), lottery=step, buyers_at_least=k)]
     save(pd.DataFrame(rows), "shared_hosts")
@@ -88,55 +92,85 @@ def risk_set():
     return r.dropna(subset=BASE).reset_index(drop=True)
 
 
-def simulate(args):
-    """Choices in an invented world: `appeal` is the spread of host qualities nobody measured, `copying` the pull of earlier buyers."""
-    appeal, copying, seed, draws = args
+@lru_cache
+def world_setup():
+    """What every invented world shares with the real one."""
     r = risk_set()
     names = np.array(sorted(r.host.unique()))
-    beta = m.conditional_logit(r[BASE].to_numpy(), r.y.to_numpy(), r.group.to_numpy())
     x = r.drop_duplicates(["buyer", "host"]).set_index(["buyer", "host"])[BASE]
     X = np.stack([x[c].unstack().reindex(index=BUYERS, columns=names).to_numpy() for c in BASE], -1)
-    joined = [np.isin(names, r[r.year.eq(y)].host) for y in YEARS]
-    k, japan = r.groupby("group").y.sum(), np.isin(names, list(early_japan))
-    rng, out = np.random.default_rng([3, seed]), []
+    party = [np.isin(names, r[r.year.eq(y)].host) for y in YEARS]
+    real = m.conditional_logit(r[[*BASE, "prior"]].to_numpy(float), r.y.to_numpy(), r.group.to_numpy())
+    return names, X, party, r.groupby("group").y.sum(), np.isin(names, list(early_japan)), real
+
+
+def simulate(args):
+    """Invented worlds, analyzed like the real one. `appeal` is the spread of host qualities nobody measured, `copying` the pull of each
+    earlier buyer, both in log odds. Three other shapes: "two types", where only a share of the hosts is open and the rest is 4 lower;
+    "opening", where that share opens in random years; and "first buyer", where one earlier buyer counts as much as several. Returns the coefficients and the number of hosts with two and three buyers."""
+    beta, shape, appeal, copying, seed, draws = args
+    names, X, party, k, japan, real = world_setup()
+    rng, out = np.random.default_rng([3, *seed]), []
     for _ in range(draws):
-        u, when = rng.normal(0, appeal, len(names)), np.full((6, len(names)), 9999)
+        u = np.where(rng.random(len(names)) < appeal, 0, -4) if shape in ("two types", "opening") else rng.normal(0, appeal, len(names))
+        opens = rng.integers(2020, 2027, len(names)) if shape == "opening" else 0
+        when = np.full((6, len(names)), 9999)
         rows, ys, group = [], [], []
-        for y, party in zip(YEARS, joined):
-            before, picks = when < y, {}
+        for y, member in zip(YEARS, party):
+            before, picks, now = when < y, {}, np.where(y >= opens, u, -4)
             for i, b in enumerate(BUYERS):
                 n = int(k.get(f"{b}{y}", 0))
                 if not n:
                     continue
-                free = np.flatnonzero(party & (when[i] == 9999) & np.isfinite(X[i]).all(1) & ~(japan & (b == "JPN")))
+                free = np.flatnonzero(member & (when[i] == 9999) & np.isfinite(X[i]).all(1) & ~(japan & (b == "JPN")))
                 prior = (before.sum(0) - before[i] + (japan if b != "JPN" else 0))[free]
-                picks[i] = free[np.argsort(-(X[i][free] @ beta + u[free] + copying * prior + rng.gumbel(size=len(free))))[:n]]
-                rows.append(np.column_stack([X[i][free], prior])), ys.append(np.isin(free, picks[i]).astype(float)), group.append(np.full(len(free), f"{b}{y}"))
+                chosen = m.draw_sets(np.exp(X[i][free] @ beta + now[free] + copying * (prior > 0 if shape == "first buyer" else prior)), n, 1, rng)[0]
+                picks[i] = free[chosen]
+                rows.append(np.column_stack([X[i][free], prior])), ys.append(chosen.astype(float)), group.append(np.full(len(free), f"{b}{y}"))
             for i, c in picks.items():
                 when[i, c] = y
-        out.append(m.conditional_logit(np.concatenate(rows), np.concatenate(ys), np.concatenate(group))[-1])
-    return [(appeal, copying, b) for b in out]
+        buyers = (when < 9999).sum(0) + japan
+        out.append([*m.conditional_logit(np.concatenate(rows), np.concatenate(ys), np.concatenate(group), start=real), (buyers >= 2).sum(), (buyers >= 3).sum()])
+    return np.array(out)
+
+
+def worlds(pool, shape, appeal, copying, index, rounds=4, tune=120, draws=400):
+    """Trait coefficients are tuned until the invented worlds return the real ones on average; `prior` is left free."""
+    real = world_setup()[-1]
+    beta, run = real[:-1].copy(), lambda beta, tag, n: np.concatenate(list(pool.map(simulate, [(beta, shape, appeal, copying, (index, tag, j), n // 10) for j in range(10)])))
+    for _ in range(rounds):      # same random numbers in every round
+        beta = beta + real[:-1] - run(beta, 0, tune)[:, :len(BASE)].mean(0)
+    return pd.DataFrame(run(beta, 1, draws), columns=[*BASE, "b", "two_or_more", "three_or_more"])\
+        .assign(shape=shape, hidden_appeal=appeal, copying=copying)
 
 
 def earlier_buyers():
     r = risk_set()
-    b, se = m.conditional_logit(r[[*BASE, "prior"]].to_numpy(float), r.y.to_numpy(), r.group.to_numpy(), r.host)
-    b, se = b[-1], se[-1]
+    b, V = m.conditional_logit(r[[*BASE, "prior"]].to_numpy(float), r.y.to_numpy(), r.group.to_numpy(), r.host)
+    b, se = b[-1], np.sqrt(V[-1, -1])
     save(pd.DataFrame([{"odds": np.exp(b), "low": np.exp(b - 1.96 * se), "high": np.exp(b + 1.96 * se), "agreements": int(r.y.sum())}]), "copying_real")
 
 
 def main():
     RESULTS.mkdir(exist_ok=True)
-    worlds = [(s, 0) for s in (0, .5, 1, 1.5, 2)] + [(0, c) for c in (.3, .6, 1)]
-    jobs = [(s, c, 100 * i + j, 25) for i, (s, c) in enumerate(worlds) for j in range(8)]
-    with ProcessPoolExecutor(8) as pool:
-        ties, sims = pool.map(tie, TIES), pool.map(simulate, jobs)
+    grid = [("normal", s, 0) for s in (0, .5, 1, 1.5, 2)] + [("normal", 0, c) for c in (.3, .6, 1)] \
+        + [("two types", s, 0) for s in (.6, .45, .3)] + [("first buyer", 0, c) for c in (.5, 1, 1.5)] \
+        + [("opening", s, 0) for s in (.9, .7, .5)]
+    with ProcessPoolExecutor() as pool:
+        ties = pool.map(tie, TIES)
         shared_hosts(), earlier_buyers()
         save(pd.DataFrame([row for t in ties for row in t]), "ties")
-        s = pd.DataFrame([row for part in sims for row in part], columns=["hidden_appeal", "copying", "b"])
-    save(s.assign(odds=np.exp(s.b)).drop(columns="b"), "copying_draws")
-    q = s.groupby(["hidden_appeal", "copying"]).b
-    save(np.exp(pd.DataFrame({"odds": q.mean(), "low": q.quantile(.025), "high": q.quantile(.975)})).reset_index(), "copying_simulated")
+        s = pd.concat([worlds(pool, *g, i) for i, g in enumerate(grid)])
+    s["odds"] = np.exp(s.b)
+    save(s[["shape", "hidden_appeal", "copying", "odds", "two_or_more", "three_or_more"]], "copying_draws")
+    q = s.groupby(["shape", "hidden_appeal", "copying"])
+    t = np.exp(pd.DataFrame({"odds": q.b.mean(), "low": q.b.quantile(.025), "high": q.b.quantile(.975)}))
+    for c in ("two_or_more", "three_or_more"):
+        t[[c, c + "_low", c + "_high"]] = np.column_stack([q[c].mean(), q[c].quantile(.025), q[c].quantile(.975)])
+    d = agreements.host.value_counts()
+    t["as_many_shared"] = q.apply(lambda g: ((g.two_or_more >= (d >= 2).sum()) & (g.three_or_more >= (d >= 3).sum())).mean(), include_groups=False)
+    t["largest_trait_gap"] = (q[BASE].mean() - world_setup()[-1][:-1]).abs().max(axis=1)      # how well the tuning worked
+    save(t.reset_index(), "copying_simulated")
     for f in ("shared_hosts", "ties", "copying_real", "copying_simulated"):
         print(f"\n{f}\n{pd.read_csv(RESULTS / (f + '.csv')).round(3).to_string(index=False)}")
 

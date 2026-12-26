@@ -9,23 +9,21 @@ Python 3.12 or later.
 ```
 pip install -r requirements.txt
 python analysis.py
-python figures.py
 ```
 
-`analysis.py` takes about one to two minutes on eight cores. Everything is written to `results/`.
+It takes about five minutes on twelve cores and writes to `results/`. `python checks.py` repeats the main results in other ways (exact counting, enumeration, worlds in which the null is true) and takes about two minutes.
 
-| Output | Made by | Content |
+`APPENDIX.md` explains each lottery and simulation, the checks and their limits.
+
+| Output | Content | In the post |
 |---|---|---|
-| `figure1` | `figures.py` | Voluntary credits used, by what is known about the user |
-| `figure2`, `figure3`, `table1` | `figures.py` | Host countries and South Korea's partners |
-| `figure4`, `shared_hosts` | `analysis.py`, `figures.py` | Shared hosts against lotteries |
-| `figure5` | `figures.py` | Old UN projects and buyers today |
-| `figure6`, `ties` | `analysis.py`, `figures.py` | Distance, trade, fuel, aid, votes, old UN partners |
-| `figure7`, `copying_*` | `analysis.py`, `figures.py` | Earlier buyers, real and simulated |
+| `shared_hosts` | Hosts with several buyers, real and in four lotteries | Figure 3 |
+| `ties` | Distance, trade, fuel, aid, votes and old UN partners, real and in two lotteries | Figure 5 |
+| `copying_real`, `copying_simulated` | Odds per earlier buyer and shared hosts, real and in simulated worlds | Figure 6 |
 
-Files ending in `_draws` hold the distribution of the simulated draws.
+Files ending in `_draws` hold the distribution of the simulated draws. The other figures and tables show the data directly. The code that draws them is not included.
 
-`methods.py` holds the lotteries and the conditional logit.
+`methods.py` holds the lotteries and the conditional logit. `checks_*` are written by `checks.py`.
 
 ## Data
 
@@ -33,12 +31,12 @@ Files ending in `_draws` hold the distribution of the simulated draws.
 
 | File | Content | Source |
 |---|---|---|
-| `agreements.csv` | 109 pairs of buyer and host, with the first public date found | UNEP Copenhagen Climate Centre, Article 6 Pipeline and archived versions; Global Environment Centre Foundation for Japan |
-| `hosts.csv` | Year of joining the Paris Agreement; GDP, income and governance, mean 2015 to 2019; UN (CDM) projects registered before 2020 | UN Treaty Collection; World Bank; UNEP Copenhagen Climate Centre, CDM Pipeline |
+| `agreements.csv` | 109 pairs of buyer and host, with the first public date found; `implementation` marks implementation agreements | UNEP Copenhagen Climate Centre, Article 6 Pipeline and archived versions; Global Environment Centre Foundation for Japan |
+| `hosts.csv` | Year of joining the Paris Agreement; GDP, income and governance, mean 2015 to 2019; UN (CDM) projects registered before 2020; coordinates | UN Treaty Collection; World Bank; UNEP Copenhagen Climate Centre, CDM Pipeline |
 | `pairs.csv` | Trade, aid, UN voting and fuel imports, 2015 to 2019; closeness (minus log distance); earlier CDM buyer | CEPII Gravity; OECD; Bailey, Strezhnev and Voeten; UN Comtrade; CDM Pipeline |
 | `credits_used_mt.csv` | Credits used per year, million tonnes | Berkeley Voluntary Registry Offsets Database; CarbonPlan OffsetsDB (Cercarbono); names matched to the GLEIF register |
 | `korea_fuel.csv` | Shares in South Korea's fuel imports (HS 27), 2015 to 2019 | UN Comtrade |
-| `borders.json`, `flags/` | Map outlines, 1:110m; flags | Natural Earth; Flagpedia (both public domain) |
+| `forecast_2026-12-26.csv` | Ranking of possible new partners for each buyer (Table 2), fixed on 26 December 2026 and not edited since. Not recomputed here | Conditional logit on the 92 agreements since 2020 |
 
 `fuel_rank` is a rank, because UN Comtrade limits redistribution of its values. Records of individual credit users are not included, since some name private persons.
 

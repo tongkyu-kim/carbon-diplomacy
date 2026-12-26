@@ -19,7 +19,8 @@ def position(values):
 
 
 def draw_sets(weight, k, draws, rng):
-    """Sets of k countries, each set with probability proportional to the product of its weights."""
+    """Conditional Poisson sampling: sets of k countries, each set with probability proportional to the product of its weights.
+    This is the distribution that the conditional logit assumes."""
     n = len(weight)
     w = weight / np.exp(np.log(weight).mean())
     q = np.zeros((n + 1, k + 1))
@@ -83,8 +84,8 @@ def inclusion(eta, idx, k):
     return np.log(total) + k * shift, np.where(real, w * p / total[:, None], 0.0)
 
 
-def conditional_logit(X, y, group, cluster=None):
-    """Coefficients and, if `cluster` is given, clustered standard errors."""
+def conditional_logit(X, y, group, cluster=None, start=None):
+    """Coefficients and, if `cluster` is given, their clustered covariance matrix."""
     groups = [g for g in (np.flatnonzero(group == s) for s in pd.unique(group)) if 0 < y[g].sum() < len(g)]
     n = max(map(len, groups))
     idx = np.array([np.r_[g, np.full(n - len(g), -1)] for g in groups])
@@ -98,7 +99,7 @@ def conditional_logit(X, y, group, cluster=None):
         r[used] = y[used] - p[idx >= 0]
         return total.sum() - X[used] @ b @ y[used], -(X.T @ r), r
 
-    b = optimize.minimize(lambda b: f(b)[:2], np.zeros(X.shape[1]), jac=True, method="BFGS", options={"gtol": 1e-5, "maxiter": 300}).x
+    b = optimize.minimize(lambda b: f(b)[:2], np.zeros(X.shape[1]) if start is None else start, jac=True, method="BFGS", options={"gtol": 1e-5, "maxiter": 300}).x
     if cluster is None:
         return b
     step = 1e-4
@@ -106,4 +107,4 @@ def conditional_logit(X, y, group, cluster=None):
     V = np.linalg.pinv((H + H.T) / 2)
     score = pd.DataFrame(X * f(b)[2][:, None]).iloc[used].groupby(np.asarray(cluster)[used]).sum().to_numpy()
     G = len(score)
-    return b, np.sqrt(np.diag(V @ (score.T @ score) @ V * G / (G - 1)))
+    return b, V @ (score.T @ score) @ V * G / (G - 1)

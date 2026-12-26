@@ -1,0 +1,9 @@
+definition,agreements,buyers_at_least,observed,exact_expected
+all,109,2,32,20.2547
+all,109,3,13,2.52828
+without Japan,77,2,20,10.5055
+without Japan,77,3,7,0.815047
+since 2020,92,2,28,15.0754
+since 2020,92,3,8,1.61812
+implementation agreements,46,2,12,4.01195
+implementation agreements,46,3,4,0.184109

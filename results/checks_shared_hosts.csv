@@ -1,0 +1,17 @@
+pool,candidates,lottery,buyers_at_least,observed,exact_expected,expected_one_model,gap_when_null_true,gap_high,calibrated_p,worlds
+all,181,random,2,32,20.2547,,,,,
+all,181,random,3,13,2.52828,,,,,
+all,181,"size, income, governance",2,32,23.9033,23.881,-0.181606,4.80173,0.00199601,500
+all,181,"size, income, governance",3,13,5.82387,5.77743,-0.155354,2.98786,0.00199601,500
+all,181,plus UN projects,2,32,24.4857,24.599,-0.0344366,4.86878,0.00199601,500
+all,181,plus UN projects,3,13,7.93027,8.01404,-0.0774861,3.91596,0.00199601,500
+all,181,"plus trade, distance",2,32,24.2619,24.4416,-0.275528,4.53327,0.00598802,500
+all,181,"plus trade, distance",3,13,8.16494,8.43025,-0.0618325,3.54134,0.011976,500
+developing,145,random,2,31,22.6497,,,,,
+developing,145,random,3,13,3.46506,,,,,
+developing,145,"size, income, governance",2,31,25.4936,25.5687,,,,
+developing,145,"size, income, governance",3,13,7.90225,7.94637,,,,
+developing,145,plus UN projects,2,31,25.1383,25.2376,,,,
+developing,145,plus UN projects,3,13,8.08073,8.16324,,,,
+developing,145,"plus trade, distance",2,31,25.1484,25.2376,,,,
+developing,145,"plus trade, distance",3,13,8.6266,8.82811,,,,
