@@ -1,4 +1,4 @@
-"""Figures 1 to 6 and Table 1. Run analysis.py first."""
+"""Figures 1 to 7 and Table 1. Run analysis.py first."""
 import json
 
 import matplotlib
@@ -68,45 +68,58 @@ def equal_earth(lon, lat):
     return 2 * np.sqrt(3) * np.radians(lon) * np.cos(t) / (3 * (9 * a[3] * t ** 8 + 7 * a[2] * t ** 6 + 3 * a[1] * t ** 2 + a[0])), a[3] * t ** 9 + a[2] * t ** 7 + a[1] * t ** 3 + a[0] * t
 
 
-# Figure 2: longitude and latitude at which each flag and name stands
-LABELS = {"MEX": (-124, 20), "CRI": (-116, 11), "PAN": (-112, 6), "COL": (-110, 1), "PER": (-101, -10), "BOL": (-101, -16), "PRY": (-103, -23), "CHL": (-98, -34), "URY": (-29, -37), "BRA": (-50, -10),
-          "DOM": (-46, 27), "DMA": (-37, 21), "SEN": (-38, 14), "CIV": (-33, 5), "GHA": (-17, -2), "BEN": (-15, -8), "GAB": (-13, -14), "MAR": (-36, 36), "TUN": (11, 27), "JOR": (8, 21), "ETH": (17, 13),
-          "RWA": (15, -8), "ZMB": (9, -20), "KEN": (53, -3), "TZA": (54, -9), "MWI": (55, -15), "MDV": (54, 2.5), "ARE": (62, 10), "OMN": (64, 16), "SAU": (46, 21), "PAK": (51, 28), "UZB": (51, 32.5), "AZE": (50, 37),
-          "ISL": (-46, 62), "NOR": (-32, 70), "SWE": (30, 73), "CHE": (-24, 47), "MDA": (4, 54), "UKR": (36, 60), "GEO": (84, 66), "KAZ": (93, 57), "MNG": (140, 57), "KGZ": (110, 40.8), "NPL": (107, 36.3), "BTN": (109, 32),
-          "BGD": (112, 28), "MMR": (112, 23.7), "IND": (78, 21), "LKA": (86, 0.5), "MYS": (86, -4.5), "SGP": (90, -9.5), "IDN": (100, -14.7), "LAO": (149, 28), "VNM": (150, 23.5), "THA": (151, 19), "PHL": (153, 14.5),
-          "KHM": (153, 10), "PLW": (153, 5.5), "PNG": (152, -14), "VUT": (159, -24), "FJI": (177, -11), "KOR": (147, 50), "JPN": (161, 38)}
-SHORT = {"DOM": "Dom. Rep.", "SAU": "S. Arabia", "ARE": "UAE", "PNG": "Papua N. G.", "KOR": "S. Korea"}
+# Figure 2: distance in points between a country and its flag and name
+MAJOR = {"JPN": (36, 2), "KOR": (14, 17), "SGP": (-32, -6), "CHE": (-50, 0), "NOR": (-34, 7), "SWE": (24, 15), "KEN": (30, -14), "GHA": (-22, -18), "SEN": (-34, -5), "ZMB": (-32, -9), "MNG": (4, 24), "IDN": (6, -20),
+         "CHL": (-28, 2), "MAR": (-36, 2), "GEO": (15, 29), "THA": (-46, -9), "LAO": (45, 13), "VNM": (47, 1), "KHM": (52, -8), "CHN": (-6, 2), "IND": (1, -4), "BRA": (-3, 9)}
+# Figure 3: longitude and latitude at which each name stands
+NAMED = {"MEX": (-103, 24), "CRI": (-105, 10), "PAN": (-99, 5), "COL": (-95, 0), "PER": (-92, -10), "BOL": (-65, -18.8), "PRY": (-88, -24), "CHL": (-86, -34), "URY": (-37, -36), "BRA": (-51, -9), "DOM": (-54, 24),
+         "DMA": (-46, 19), "SEN": (-30, 13), "CIV": (-25, 4), "GHA": (-10, -1), "BEN": (-6, -6.5), "GAB": (-4, -12), "MAR": (-22, 35), "TUN": (10, 28.5), "JOR": (17, 23.5), "ETH": (40, 8.5), "RWA": (18, -4), "ZMB": (13, -17),
+         "KEN": (51, -2), "TZA": (53, -8.5), "MWI": (48, -14), "MDV": (61, 3), "ARE": (59, 9.5), "OMN": (62, 15.5), "SAU": (43, 21), "PAK": (55, 28.5), "UZB": (52, 33), "AZE": (48, 37.5), "ISL": (-38, 63), "NOR": (-9, 70),
+         "SWE": (24, 71), "CHE": (-12, 46), "MDA": (13, 52), "UKR": (38, 58.3), "GEO": (56, 63.5), "KAZ": (69, 54.7), "MNG": (105, 52.3), "KGZ": (95, 40.5), "NPL": (96, 35.5), "BTN": (101, 31), "BGD": (107, 27), "MMR": (87, 15.5),
+         "IND": (78, 22), "LKA": (87, 4), "MYS": (87, -1.5), "SGP": (88, -7), "IDN": (107, -12), "LAO": (131, 26.5), "VNM": (135, 21.5), "THA": (87, 10), "PHL": (141, 15.5), "KHM": (141, 10.5), "PLW": (149, 6), "PNG": (142, -16),
+         "VUT": (160, -23), "FJI": (177, -12), "KOR": (135, 46), "JPN": (155, 37)}
+SHORT = {"DOM": "Dominican Rep.", "ARE": "UAE"}
 
 
-def figure2():
+def world():
+    """Host countries by number of buyers, with the buyers and South Korea's partners."""
     shade = dict(zip(range(1, 6), [*TEAL[:4], TEAL[5]]))
     borders = json.loads((HERE / "data/borders.json").read_text("utf-8"))
-    at = {r.host: equal_earth(r.lon, r.lat) for r in hosts.dropna(subset=["lon"]).itertuples()} | {b: equal_earth(*HOME[b]) for b in BUYERS}
+    at = {r.host: equal_earth(r.lon, r.lat) for r in hosts.dropna(subset=["lon"]).itertuples()} | {b: equal_earth(*HOME[b]) for b in BUYERS} | {"CHN": equal_earth(103, 34), "IND": equal_earth(79, 22)}
     fig, ax = plt.subplots(figsize=(6.2, 3.9))
     ax.add_collection(PolyCollection([np.column_stack(equal_earth(*np.array(p).T)) for _, p in borders], facecolors=[shade.get(buyers_of.get(c, 0), "#EBEBEB") for c, _ in borders],
                                      edgecolors="white", linewidths=.35))
     for h in sorted(set(buyers_of.index) - {c for c, _ in borders} | {"FJI", "VUT"}):      # islands too small for the map
         ax.scatter(*at[h], s=13, color=shade[buyers_of[h]], edgecolor=GRAY, linewidth=.4, zorder=3)
-    for c, place in LABELS.items():
-        xy = np.array(equal_earth(*place))
-        if c not in ("BRA", "IND"):
-            ax.plot(*zip(at[c], xy), color=GRAY, lw=.4, zorder=3)
-        image = plt.imread(HERE / f"data/flags/{c}.png")[..., :3].copy()
-        image[:2], image[-2:], image[:, :2], image[:, -2:] = .6, .6, .6, .6
-        name = TextArea(SHORT.get(c, NAMES[c]), textprops={"color": "black" if c in BUYERS else TEAL[5], "fontsize": 6})
-        ax.add_artist(AnnotationBbox(HPacker(children=[OffsetImage(image, zoom=min(7.5 / image.shape[1], 5.5 / image.shape[0])), name], pad=0, sep=1.8, align="center"), xy, pad=.08, zorder=6,
-                                     bboxprops={"facecolor": "white", "alpha": .8, "lw": 0}))
     for h in agreements[agreements.buyer.eq("KOR")].host:
-        ax.scatter(*at[h], s=11, facecolor="white", edgecolor=RED, linewidth=1, zorder=7)
+        ax.scatter(*(equal_earth(77.2, 28.6) if h == "IND" else at[h]), s=11, facecolor="white", edgecolor=RED, linewidth=1, zorder=7)
     for b in BUYERS:
         ax.scatter(*at[b], s=18, marker="D", color="black", edgecolor="white", linewidth=.5, zorder=7)
     ax.set_xlim(-2.05, 2.72), ax.set_ylim(-1.08, 1.33), ax.set_aspect("equal"), ax.axis("off")
     keys = [ax.scatter([], [], marker="s", s=44, color=c) for c in shade.values()] + [ax.scatter([], [], marker="D", s=22, color="black"), ax.scatter([], [], s=22, facecolor="white", edgecolor=RED, linewidth=1.2)]
     ax.legend(keys, ["1 buyer", "2", "3", "4", "5 buyers", "Buyer government", "Partner of South Korea"], loc="upper center", ncol=7, bbox_to_anchor=(.5, .02), columnspacing=1, handletextpad=.2, fontsize=7.5)
+    return fig, ax, at
+
+
+def figure2():
+    fig, ax, at = world()
+    for c, offset in MAJOR.items():
+        inside = c in ("CHN", "IND", "BRA")
+        flag(ax, c, at[c], offset, {"KOR": "S. Korea"}.get(c), "black" if c in BUYERS or c == "CHN" else TEAL[5], 7, line=not inside)
     save(fig, "figure2")
 
 
 def figure3():
+    fig, ax, at = world()
+    for c, place in NAMED.items():
+        xy = equal_earth(*place)
+        if c not in ("BRA", "IND", "MEX", "KAZ", "MNG", "ETH", "SAU", "BOL"):
+            ax.plot(*zip(at[c], xy), color=GRAY, lw=.4, zorder=3)
+        ax.text(*xy, SHORT.get(c, NAMES[c]), fontsize=6, color="black" if c in BUYERS else TEAL[5], ha="center", va="center", zorder=6, bbox={"facecolor": "white", "alpha": .8, "lw": 0, "pad": .7})
+    save(fig, "figure3")
+
+
+def figure4():
     t, draws = result("shared_hosts"), result("shared_hosts_draws")
     label = ["Any country", "Size, income, governance", "+ earlier UN projects", "+ trade and distance"]
     fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.3), sharey=True, gridspec_kw={"wspace": .08})
@@ -121,10 +134,10 @@ def figure3():
         ax.vlines(real, -.85, 3.45, color=RED, lw=1.8, ls=DOTS, zorder=5), ax.text(real, -.92, f"Real: {real}", color=RED, ha="center", va="bottom")
         ax.set_yticks(np.arange(4) - .25, label), ax.set_ylim(3.6, -1.3), ax.set_xlim(limits), ax.set_title(title), grid(ax, "x"), ax.tick_params(length=0), ax.spines["left"].set_visible(False)
     fig.supxlabel("Number of host countries", fontsize=9, y=-.03)
-    save(fig, "figure3")
+    save(fig, "figure4")
 
 
-def figure4():
+def figure5():
     d = hosts[hosts.annex_i.eq(0)].assign(buyers=lambda x: x.host.map(buyers_of).fillna(0).astype(int))
     place = {"CHN": (0, 13), "IND": (0, 12), "BRA": (0, 12), "ZAF": (30, -11), "KEN": (0, 13), "ZMB": (-32, 0), "MNG": (-12, 12), "GHA": (6, -12), "SEN": (36, 0), "IDN": (0, 12),
              "VNM": (10, 12), "MEX": (0, 12), "GEO": (-32, 0), "ARG": (-10, 12)}
@@ -140,10 +153,10 @@ def figure4():
             flag(ax, h, (a, b), place[h], color=RED if h == "CHN" else TEAL[5], size=8.5)
     ax.set_xticks(np.log10(np.array([0, 1, 10, 100, 1000]) + 1), ["0", "1", "10", "100", "1,000"]), ax.set_yticks(range(6)), ax.set_ylim(-.5, 5.7), ax.set_xlim(-.15, 3.9)
     ax.set_xlabel("UN carbon projects registered before 2020 (log scale)"), ax.set_ylabel("Buyer governments today"), ax.tick_params(length=0), ax.spines["left"].set_visible(False)
-    save(fig, "figure4")
+    save(fig, "figure5")
 
 
-def figure5():
+def figure6():
     t = result("ties")
     label = {"closeness": "Closer on the map", "log_trade": "More trade", "fuel_rank": "More fuel imports", "log_aid": "More aid", "un_votes": "Votes alike in the UN"}
     fig, axes = plt.subplots(1, 2, figsize=(6.2, 2.6), gridspec_kw={"wspace": .5, "width_ratios": [1.45, 1]})
@@ -159,10 +172,10 @@ def figure5():
         grid(ax, "x"), ax.tick_params(axis="y", length=0)
     handles = [plt.errorbar([], [], xerr=[], color=GRAY, elinewidth=1.4, capsize=3.5, fmt="none", label="95% of lotteries")] + [plt.Line2D([], [], color=c, marker="o", ls="", label=s) for c, s in ((RED, "Real, outside"), (GRAY, "Real, inside"))]
     fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(.45, -.2))
-    save(fig, "figure5")
+    save(fig, "figure6")
 
 
-def figure6():
+def figure7():
     t, draws, real = result("copying_simulated"), result("copying_draws"), result("copying_real").odds[0]
     fig, axes = plt.subplots(1, 2, figsize=(6.2, 3.4), sharey=True, gridspec_kw={"wspace": .06, "width_ratios": [5, 3.2]})
     rng = np.random.default_rng(1)
@@ -177,7 +190,7 @@ def figure6():
         ax.set_yscale("log"), ax.set_yticks([.5, 1, 2, 4], ["0.5", "1", "2", "4"]), ax.minorticks_off(), ax.set_ylim(.5, 4.6)
         ax.set_xticks(x, ticks), ax.set_xlabel(name), ax.set_title(title), ax.set_xlim(-.55, len(g) - .45), grid(ax), ax.tick_params(length=0), ax.spines["left"].set_visible(False)
     axes[0].set_ylabel("Odds per earlier buyer"), axes[0].text(-.45, real * 1.06, f"Real: {real:.1f}", color=RED)
-    save(fig, "figure6")
+    save(fig, "figure7")
 
 
 def table1():
@@ -191,5 +204,5 @@ def table1():
 
 
 if __name__ == "__main__":
-    for make in (figure1, figure2, figure3, figure4, figure5, figure6, table1):
+    for make in (figure1, figure2, figure3, figure4, figure5, figure6, figure7, table1):
         make()

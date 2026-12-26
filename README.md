@@ -17,11 +17,11 @@ python figures.py
 | Output | Made by | Content |
 |---|---|---|
 | `figure1` | `figures.py` | Voluntary credits used, by what is known about the user |
-| `figure2`, `table1` | `figures.py` | Host countries and South Korea's partners |
-| `figure3`, `shared_hosts` | `analysis.py`, `figures.py` | Shared hosts against lotteries |
-| `figure4` | `figures.py` | Old UN projects and buyers today |
-| `figure5`, `ties` | `analysis.py`, `figures.py` | Distance, trade, fuel, aid, votes, old UN partners |
-| `figure6`, `copying_*` | `analysis.py`, `figures.py` | Earlier buyers, real and simulated |
+| `figure2`, `figure3`, `table1` | `figures.py` | Host countries and South Korea's partners |
+| `figure4`, `shared_hosts` | `analysis.py`, `figures.py` | Shared hosts against lotteries |
+| `figure5` | `figures.py` | Old UN projects and buyers today |
+| `figure6`, `ties` | `analysis.py`, `figures.py` | Distance, trade, fuel, aid, votes, old UN partners |
+| `figure7`, `copying_*` | `analysis.py`, `figures.py` | Earlier buyers, real and simulated |
 
 Files ending in `_draws` hold the distribution of the simulated draws.
 
